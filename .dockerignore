@@ -1,0 +1,6 @@
+docker-volumes/
+docker-volume/
+*.pyc
+__pycache__/
+node_modules/
+.git/

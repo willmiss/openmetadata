@@ -1,0 +1,211 @@
+x-openmetadata-build: &openmetadata-build
+  context: .
+  dockerfile: Dockerfile
+  args:
+    OPENMETADATA_VERSION: ${OPENMETADATA_VERSION:-1.10.4}
+    DOCS_REPO: ${DOCS_REPO:-https://github.com/open-metadata/docs.git}
+    DOCS_REF: ${DOCS_REF:-main}
+    DOCS_PATH: ${DOCS_PATH:-/opt/openmetadata/docs}
+
+x-openmetadata-env: &openmetadata-env
+  OPENMETADATA_CLUSTER_NAME: ${OPENMETADATA_CLUSTER_NAME:-openmetadata}
+  SERVER_PORT: ${SERVER_PORT:-8585}
+  SERVER_ADMIN_PORT: ${SERVER_ADMIN_PORT:-8586}
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  DB_HOST: mysql
+  DB_PORT: 3306
+  DB_USER: ${DB_USER:-openmetadata_user}
+  DB_USER_PASSWORD: ${DB_PASSWORD:-openmetadata_password}
+  OM_DATABASE: ${OM_DATABASE:-openmetadata_db}
+  DB_SCHEME: ${DB_SCHEME:-mysql}
+  DB_DRIVER_CLASS: ${DB_DRIVER_CLASS:-com.mysql.cj.jdbc.Driver}
+  DB_PARAMS: ${DB_PARAMS:-allowPublicKeyRetrieval=true&useSSL=false&serverTimezone=UTC}
+  SEARCH_TYPE: ${SEARCH_TYPE:-elasticsearch}
+  ELASTICSEARCH_HOST: elasticsearch
+  ELASTICSEARCH_PORT: 9200
+  ELASTICSEARCH_SCHEME: http
+  SECRET_MANAGER: ${SECRET_MANAGER:-db}
+  PIPELINE_SERVICE_CLIENT_ENABLED: ${PIPELINE_SERVICE_CLIENT_ENABLED:-true}
+  PIPELINE_SERVICE_CLIENT_ENDPOINT: http://ingestion:8080
+  PIPELINE_SERVICE_CLIENT_HOST_IP: ${PIPELINE_SERVICE_CLIENT_HOST_IP:-""}
+  PIPELINE_SERVICE_CLIENT_SECRETS_MANAGER_LOADER: ${PIPELINE_SERVICE_CLIENT_SECRETS_MANAGER_LOADER:-noop}
+  PIPELINE_SERVICE_CLIENT_VERIFY_SSL: ${PIPELINE_SERVICE_CLIENT_VERIFY_SSL:-no-ssl}
+  AUTHORIZER_CLASS_NAME: ${AUTHORIZER_CLASS_NAME:-org.openmetadata.service.security.DefaultAuthorizer}
+  AUTHORIZER_REQUEST_FILTER: ${AUTHORIZER_REQUEST_FILTER:-org.openmetadata.service.security.JwtFilter}
+  AUTHORIZER_ADMIN_PRINCIPALS: ${AUTHORIZER_ADMIN_PRINCIPALS:-[admin]}
+  AUTHORIZER_ALLOWED_REGISTRATION_DOMAIN: ${AUTHORIZER_ALLOWED_REGISTRATION_DOMAIN:-["all"]}
+  AUTHORIZER_ALLOWED_DOMAINS: ${AUTHORIZER_ALLOWED_DOMAINS:-[]}
+  AUTHORIZER_INGESTION_PRINCIPALS: ${AUTHORIZER_INGESTION_PRINCIPALS:-[ingestion-bot]}
+  AUTHORIZER_PRINCIPAL_DOMAIN: ${AUTHORIZER_PRINCIPAL_DOMAIN:-"open-metadata.org"}
+  AUTHORIZER_ENFORCE_PRINCIPAL_DOMAIN: ${AUTHORIZER_ENFORCE_PRINCIPAL_DOMAIN:-false}
+  AUTHORIZER_ENABLE_SECURE_SOCKET: ${AUTHORIZER_ENABLE_SECURE_SOCKET:-false}
+  AUTHENTICATION_PROVIDER: ${AUTHENTICATION_PROVIDER:-basic}
+  AUTHENTICATION_RESPONSE_TYPE: ${AUTHENTICATION_RESPONSE_TYPE:-id_token}
+  CUSTOM_OIDC_AUTHENTICATION_PROVIDER_NAME: ${CUSTOM_OIDC_AUTHENTICATION_PROVIDER_NAME:-""}
+  AUTHENTICATION_PUBLIC_KEYS: ${AUTHENTICATION_PUBLIC_KEYS:-[http://localhost:8585/api/v1/system/config/jwks]}
+  AUTHENTICATION_AUTHORITY: ${AUTHENTICATION_AUTHORITY:-https://accounts.google.com}
+  AUTHENTICATION_CLIENT_ID: ${AUTHENTICATION_CLIENT_ID:-""}
+  AUTHENTICATION_CALLBACK_URL: ${AUTHENTICATION_CALLBACK_URL:-""}
+  AUTHENTICATION_JWT_PRINCIPAL_CLAIMS: ${AUTHENTICATION_JWT_PRINCIPAL_CLAIMS:-[email,preferred_username,sub]}
+  AUTHENTICATION_JWT_PRINCIPAL_CLAIMS_MAPPING: ${AUTHENTICATION_JWT_PRINCIPAL_CLAIMS_MAPPING:-[]}
+  AUTHENTICATION_ENABLE_SELF_SIGNUP: ${AUTHENTICATION_ENABLE_SELF_SIGNUP:-true}
+  AUTHENTICATION_CLIENT_TYPE: ${AUTHENTICATION_CLIENT_TYPE:-public}
+  OM_EMAIL_ENTITY: ${OM_EMAIL_ENTITY:-OpenMetadata}
+  OM_SUPPORT_URL: ${OM_SUPPORT_URL:-https://slack.open-metadata.org}
+  AUTHORIZER_ENABLE_SMTP: ${AUTHORIZER_ENABLE_SMTP:-false}
+  OPENMETADATA_SERVER_URL: ${OPENMETADATA_SERVER_URL:-""}
+  OPENMETADATA_SMTP_SENDER_MAIL: ${OPENMETADATA_SMTP_SENDER_MAIL:-""}
+  SMTP_SERVER_ENDPOINT: ${SMTP_SERVER_ENDPOINT:-""}
+  SMTP_SERVER_PORT: ${SMTP_SERVER_PORT:-""}
+  SMTP_SERVER_USERNAME: ${SMTP_SERVER_USERNAME:-""}
+  SMTP_SERVER_PWD: ${SMTP_SERVER_PWD:-""}
+  SMTP_SERVER_STRATEGY: ${SMTP_SERVER_STRATEGY:-SMTP_TLS}
+  OPENMETADATA_HEAP_OPTS: ${OPENMETADATA_HEAP_OPTS:--Xmx1G -Xms1G}
+  MASK_PASSWORDS_API: ${MASK_PASSWORDS_API:-false}
+  WEB_CONF_URI_PATH: ${WEB_CONF_URI_PATH:-/api}
+  WEB_CONF_HSTS_ENABLED: ${WEB_CONF_HSTS_ENABLED:-false}
+  WEB_CONF_FRAME_OPTION_ENABLED: ${WEB_CONF_FRAME_OPTION_ENABLED:-false}
+  WEB_CONF_CONTENT_TYPE_OPTIONS_ENABLED: ${WEB_CONF_CONTENT_TYPE_OPTIONS_ENABLED:-false}
+  WEB_CONF_XSS_PROTECTION_ENABLED: ${WEB_CONF_XSS_PROTECTION_ENABLED:-false}
+  WEB_CONF_XSS_CSP_ENABLED: ${WEB_CONF_XSS_CSP_ENABLED:-false}
+  WEB_CONF_REFERRER_POLICY_ENABLED: ${WEB_CONF_REFERRER_POLICY_ENABLED:-false}
+  WEB_CONF_PERMISSION_POLICY_ENABLED: ${WEB_CONF_PERMISSION_POLICY_ENABLED:-false}
+  WEB_CONF_CACHE_CONTROL: ${WEB_CONF_CACHE_CONTROL:-""}
+  WEB_CONF_PRAGMA: ${WEB_CONF_PRAGMA:-""}
+  RSA_PUBLIC_KEY_FILE_PATH: ${RSA_PUBLIC_KEY_FILE_PATH:-"./conf/public_key.der"}
+  RSA_PRIVATE_KEY_FILE_PATH: ${RSA_PRIVATE_KEY_FILE_PATH:-"./conf/private_key.der"}
+  JWT_ISSUER: ${JWT_ISSUER:-"open-metadata.org"}
+  JWT_KEY_ID: ${JWT_KEY_ID:-"Gb389a-9f76-gdjs-a92j-0242bk94356"}
+
+volumes:
+  mysql-data:
+  es-data:
+  ingestion-dags:
+  ingestion-tmp:
+  ingestion-configs:
+
+services:
+  mysql:
+    image: openmetadata/db:${OPENMETADATA_VERSION:-1.10.4}
+    container_name: openmetadata_mysql
+    restart: unless-stopped
+    command: "--sort_buffer_size=10M"
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-OpenMetadata@local}
+    ports:
+      - "${MYSQL_PORT:-3306}:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p${MYSQL_ROOT_PASSWORD:-OpenMetadata@local}"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+    networks:
+      - openmetadata
+
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:${ELASTICSEARCH_VERSION:-8.11.4}
+    container_name: openmetadata_elasticsearch
+    restart: unless-stopped
+    environment:
+      - discovery.type=single-node
+      - ES_JAVA_OPTS=${ELASTICSEARCH_JAVA_OPTS:--Xms1024m -Xmx1024m}
+      - xpack.security.enabled=false
+    ports:
+      - "${ELASTICSEARCH_HTTP_PORT:-9200}:9200"
+      - "${ELASTICSEARCH_TRANSPORT_PORT:-9300}:9300"
+    volumes:
+      - es-data:/usr/share/elasticsearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -s http://localhost:9200/_cluster/health | grep -qE 'green|yellow'"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+    networks:
+      - openmetadata
+
+  execute-migrate-all:
+    build: *openmetadata-build
+    image: ${OPENMETADATA_IMAGE_NAME:-openmetadata/local-with-docs}
+    container_name: execute_migrate_all
+    command: "./bootstrap/openmetadata-ops.sh migrate"
+    environment:
+      <<: *openmetadata-env
+      MIGRATION_LIMIT_PARAM: ${MIGRATION_LIMIT_PARAM:-1200}
+    depends_on:
+      mysql:
+        condition: service_healthy
+      elasticsearch:
+        condition: service_healthy
+    networks:
+      - openmetadata
+
+  openmetadata:
+    build: *openmetadata-build
+    image: ${OPENMETADATA_IMAGE_NAME:-openmetadata/local-with-docs}
+    container_name: openmetadata_server
+    restart: unless-stopped
+    environment:
+      <<: *openmetadata-env
+    ports:
+      - "${OPENMETADATA_HOST_PORT:-8585}:8585"
+      - "${OPENMETADATA_ADMIN_PORT:-8586}:8586"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      elasticsearch:
+        condition: service_healthy
+      execute-migrate-all:
+        condition: service_completed_successfully
+    networks:
+      - openmetadata
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8586/healthcheck"]
+      interval: 20s
+      timeout: 10s
+      retries: 10
+
+  ingestion:
+    image: openmetadata/ingestion:${OPENMETADATA_VERSION:-1.10.4}
+    container_name: openmetadata_ingestion
+    depends_on:
+      mysql:
+        condition: service_healthy
+      openmetadata:
+        condition: service_started
+      elasticsearch:
+        condition: service_started
+    environment:
+      AIRFLOW__API__AUTH_BACKENDS: "airflow.api.auth.backend.basic_auth,airflow.api.auth.backend.session"
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__OPENMETADATA_AIRFLOW_APIS__DAG_GENERATED_CONFIGS: "/opt/airflow/dag_generated_configs"
+      AIRFLOW_USERNAME: ${AIRFLOW_USERNAME:-admin}
+      AIRFLOW_PASSWORD: ${AIRFLOW_PASSWORD:-admin}
+      DB_HOST: ${AIRFLOW_DB_HOST:-mysql}
+      DB_PORT: ${AIRFLOW_DB_PORT:-3306}
+      AIRFLOW_DB: ${AIRFLOW_DB:-airflow_db}
+      DB_SCHEME: ${AIRFLOW_DB_SCHEME:-mysql+mysqldb}
+      DB_USER: ${AIRFLOW_DB_USER:-airflow_user}
+      DB_PASSWORD: ${AIRFLOW_DB_PASSWORD:-airflow_pass}
+      DB_PROPERTIES: ${AIRFLOW_DB_PROPERTIES:-}
+      FERNET_KEY: ${FERNET_KEY:-jJ/9sz0g0OHxsfxOoSfdFdmk3ysNmPRnH3TUAbz3IHA=}
+      OPENMETADATA_SERVER_HOST: openmetadata
+      OPENMETADATA_SERVER_PORT: 8585
+      OPENMETADATA_AUTH_PROVIDER: ${AUTHENTICATION_PROVIDER:-basic}
+      PIPELINE_SERVICE_CLIENT_ENDPOINT: http://ingestion:8080
+    entrypoint: /bin/bash
+    command:
+      - "/opt/airflow/ingestion_dependency.sh"
+    ports:
+      - "${AIRFLOW_UI_PORT:-8080}:8080"
+    volumes:
+      - ingestion-configs:/opt/airflow/dag_generated_configs
+      - ingestion-dags:/opt/airflow/dags
+      - ingestion-tmp:/tmp
+    networks:
+      - openmetadata
+
+networks:
+  openmetadata:
+    driver: bridge
